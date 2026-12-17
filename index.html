@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0b0f19">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Próximo Nível — Painel RPG</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --card-2: #1a2338;
+      --border: #26334d;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --gold: #facc15;
+      --ok: #34d399;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px 14px 86px;
+      line-height: 1.4;
+    }
+    .wrap { max-width: 540px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .brand { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.4px; }
+    .brand span { color: var(--accent); }
+    .rank-badge {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101f;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .status-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .lvl { font-size: 1.35rem; font-weight: 800; }
+    .coins {
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      color: var(--gold);
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+    }
+    .xp-bar {
+      width: 100%;
+      height: 12px;
+      background: #090d16;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+    .xp-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--card);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 9px 6px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+    }
+    .chip {
+      flex: 0 0 auto;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent);
+      color: #06101f;
+      border-color: var(--accent);
+    }
+    .item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .item.done { opacity: 0.55; }
+    .item-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
+    .item.done .item-title { text-decoration: line-through; }
+    .item-tags { font-size: 0.76rem; color: var(--muted); }
+    .tag-tier {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--card-2);
+      color: var(--accent);
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .btn-ok { background: var(--ok); color: #052e16; }
+    .btn-gold { background: var(--gold); color: #1f1600; }
+    .btn-del { background: transparent; color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.35); padding: 7px 9px; }
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101f;
+      padding: 11px;
+      font-size: 0.92rem;
+    }
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 14px;
+    }
+    .form-card h3 { font-size: 0.92rem; margin-bottom: 10px; }
+    input, select {
+      width: 100%;
+      background: #090d16;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.9rem;
+      margin-bottom: 9px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .footer-tools {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .btn-ghost {
+      flex: 1;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 9px;
+      font-size: 0.8rem;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; }
+    .empty { text-align: center; color: var(--muted); padding: 20px 10px; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">PRÓXIMO <span>NÍVEL</span></div>
+      <div class="rank-badge" id="rankBadge">RANK E</div>
+    </header>
+
+    <section class="status-card">
+      <div class="stats-row">
+        <div class="lvl" id="levelText">Nível 1</div>
+        <div class="coins" id="coinsText">0 moedas</div>
+      </div>
+      <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+      <div class="xp-meta">
+        <span id="xpText">0 / 100 XP</span>
+        <span id="doneCount">0 concluídas</span>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="missoes">Missões</button>
+      <button class="tab-btn" data-tab="loja">Loja</button>
+      <button class="tab-btn" data-tab="nova">+ Criar</button>
+    </nav>
+
+    <section id="tab-missoes" class="panel active">
+      <div class="filters" id="tierFilters"></div>
+      <div id="questList"></div>
+      <div class="footer-tools">
+        <button class="btn btn-ghost" id="resetDayBtn">Resetar diárias</button>
+        <button class="btn btn-ghost" id="resetAllBtn">Zerar progresso</button>
+      </div>
+    </section>
+
+    <section id="tab-loja" class="panel">
+      <div id="shopList"></div>
+    </section>
+
+    <section id="tab-nova" class="panel">
+      <div class="form-card">
+        <h3>Nova missão</h3>
+        <input type="text" id="qTitle" placeholder="Ex: Estudar matemática por 40 min">
+        <select id="qTier">
+          <option value="1">Nível 1 — Fácil (+20 XP | +10 moedas)</option>
+          <option value="2">Nível 2 — Leve (+40 XP | +20 moedas)</option>
+          <option value="3">Nível 3 — Médio (+70 XP | +35 moedas)</option>
+          <option value="4">Nível 4 — Difícil (+110 XP | +60 moedas)</option>
+          <option value="5">Nível 5 — Chefe (+180 XP | +100 moedas)</option>
+        </select>
+        <button class="btn btn-primary" id="addQuestBtn">Adicionar missão</button>
+      </div>
+
+      <div class="form-card">
+        <h3>Nova recompensa na loja</h3>
+        <input type="text" id="rTitle" placeholder="Ex: 1 hora livre de jogo">
+        <div class="row-2">
+          <input type="number" id="rCost" min="5" step="5" value="50" placeholder="Custo em moedas">
+          <button class="btn btn-gold" id="addRewardBtn">Adicionar</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "proximo_nivel_save_v1";
+    const TIERS = {
+      1: { label: "N1 Fácil", xp: 20, coins: 10 },
+      2: { label: "N2 Leve", xp: 40, coins: 20 },
+      3: { label: "N3 Médio", xp: 70, coins: 35 },
+      4: { label: "N4 Difícil", xp: 110, coins: 60 },
+      5: { label: "N5 Chefe", xp: 180, coins: 100 }
+    };
+
+    const DEFAULT_STATE = {
+      xp: 0,
+      coins: 0,
+      totalDone: 0,
+      quests: [
+        { id: 1, title: "Beber 2L de água no dia", tier: 1, done: false },
+        { id: 2, title: "Arrumar o quarto e a mesa", tier: 2, done: false },
+        { id: 3, title: "Estudar 45 min sem distrações", tier: 3, done: false },
+        { id: 4, title: "Resolver uma lista difícil de exercícios", tier: 4, done: false },
+        { id: 5, title: "Concluir um projeto ou meta da semana", tier: 5, done: false }
+      ],
+      rewards: [
+        { id: 101, title: "30 min de descanso ou vídeo", cost: 30 },
+        { id: 102, title: "1 hora de jogo livre", cost: 60 },
+        { id: 103, title: "Lanche ou doce especial", cost: 100 }
+      ]
+    };
+
+    let activeTier = 0;
+    let state = loadState();
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          xp: Number(parsed.xp) || 0,
+          coins: Number(parsed.coins) || 0,
+          totalDone: Number(parsed.totalDone) || 0,
+          quests: Array.isArray(parsed.quests) ? parsed.quests : DEFAULT_STATE.quests,
+          rewards: Array.isArray(parsed.rewards) ? parsed.rewards : DEFAULT_STATE.rewards
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getLevelInfo(totalXp) {
+      let level = 1;
+      let needed = 100;
+      let rem = totalXp;
+      while (rem >= needed) {
+        rem -= needed;
+        level += 1;
+        needed = 100 + (level - 1) * 40;
+      }
+      return { level, current: rem, needed };
+    }
+
+    function getRank(level) {
+      if (level >= 25) return "RANK S";
+      if (level >= 18) return "RANK A";
+      if (level >= 12) return "RANK B";
+      if (level >= 7) return "RANK C";
+      if (level >= 4) return "RANK D";
+      return "RANK E";
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function renderFilters() {
+      const box = document.getElementById("tierFilters");
+      box.innerHTML = "";
+      const options = [{ v: 0, t: "Todas" }].concat(
+        Object.keys(TIERS).map(k => ({ v: Number(k), t: "Nível " + k }))
+      );
+      options.forEach(opt => {
+        const b = document.createElement("button");
+        b.className = "chip" + (activeTier === opt.v ? " active" : "");
+        b.textContent = opt.t;
+        b.onclick = () => {
+          activeTier = opt.v;
+          render();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function render() {
+      const info = getLevelInfo(state.xp);
+      document.getElementById("levelText").textContent = "Nível " + info.level;
+      document.getElementById("rankBadge").textContent = getRank(info.level);
+      document.getElementById("coinsText").textContent = state.coins + " moedas";
+      document.getElementById("xpText").textContent = info.current + " / " + info.needed + " XP";
+      document.getElementById("doneCount").textContent = state.totalDone + " concluídas";
+      document.getElementById("xpFill").style.width = Math.min(100, Math.round((info.current / info.needed) * 100)) + "%";
+
+      renderFilters();
+
+      const qList = document.getElementById("questList");
+      qList.innerHTML = "";
+      const visible = state.quests.filter(q => activeTier === 0 || q.tier === activeTier);
+      if (visible.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "Nenhuma missão nesse filtro.";
+        qList.appendChild(empty);
+      } else {
+        visible.forEach(q => {
+          const t = TIERS[q.tier] || TIERS[1];
+          const card = document.createElement("div");
+          card.className = "item" + (q.done ? " done" : "");
+
+          const left = document.createElement("div");
+          const title = document.createElement("div");
+          title.className = "item-title";
+          title.textContent = q.title;
+          const tags = document.createElement("div");
+          tags.className = "item-tags";
+          const badge = document.createElement("span");
+          badge.className = "tag-tier";
+          badge.textContent = t.label;
+          tags.appendChild(badge);
+          tags.appendChild(document.createTextNode("+" + t.xp + " XP · +" + t.coins + " moedas"));
+          left.appendChild(title);
+          left.appendChild(tags);
+
+          const actions = document.createElement("div");
+          actions.className = "actions";
+          const doneBtn = document.createElement("button");
+          doneBtn.className = "btn btn-ok";
+          doneBtn.textContent = q.done ? "Feita" : "Concluir";
+          doneBtn.disabled = q.done;
+          doneBtn.onclick = () => {
+            if (q.done) return;
+            const before = getLevelInfo(state.xp).level;
+            q.done = true;
+            state.xp += t.xp;
+            state.coins += t.coins;
+            state.totalDone += 1;
+            const after = getLevelInfo(state.xp).level;
+            saveState();
+            render();
+            showToast(after > before ? "Subiu para o Nível " + after + "!" : "+" + t.xp + " XP e +" + t.coins + " moedas");
+          };
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn btn-del";
+          delBtn.textContent = "X";
+          delBtn.onclick = () => {
+            state.quests = state.quests.filter(x => x.id !== q.id);
+            saveState();
+            render();
+          };
+
+          actions.appendChild(doneBtn);
+          actions.appendChild(delBtn);
+          card.appendChild(left);
+          card.appendChild(actions);
+          qList.appendChild(card);
+        });
+      }
+
+      const sList = document.getElementById("shopList");
+      sList.innerHTML = "";
+      if (state.rewards.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "Nenhuma recompensa cadastrada.";
+        sList.appendChild(empty);
+      } else {
+        state.rewards.forEach(r => {
+          const card = document.createElement("div");
+          card.className = "item";
+
+          const left = document.createElement("div");
+          const title = document.createElement("div");
+          title.className = "item-title";
+          title.textContent = r.title;
+          const tags = document.createElement("div");
+          tags.className = "item-tags";
+          tags.textContent = "Custo: " + r.cost + " moedas";
+          left.appendChild(title);
+          left.appendChild(tags);
+
+          const actions = document.createElement("div");
+          actions.className = "actions";
+          const buyBtn = document.createElement("button");
+          buyBtn.className = "btn btn-gold";
+          buyBtn.textContent = "Resgatar";
+          buyBtn.onclick = () => {
+            if (state.coins < r.cost) {
+              showToast("Faltam " + (r.cost - state.coins) + " moedas.");
+              return;
+            }
+            state.coins -= r.cost;
+            saveState();
+            render();
+            showToast("Resgatado: " + r.title);
+          };
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn btn-del";
+          delBtn.textContent = "X";
+          delBtn.onclick = () => {
+            state.rewards = state.rewards.filter(x => x.id !== r.id);
+            saveState();
+            render();
+          };
+
+          actions.appendChild(buyBtn);
+          actions.appendChild(delBtn);
+          card.appendChild(left);
+          card.appendChild(actions);
+          sList.appendChild(card);
+        });
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      };
+    });
+
+    document.getElementById("addQuestBtn").onclick = () => {
+      const title = document.getElementById("qTitle").value.trim();
+      const tier = Number(document.getElementById("qTier").value) || 1;
+      if (!title) {
+        showToast("Digite o nome da missão.");
+        return;
+      }
+      state.quests.unshift({ id: Date.now(), title, tier, done: false });
+      document.getElementById("qTitle").value = "";
+      saveState();
+      render();
+      showToast("Missão adicionada!");
+    };
+
+    document.getElementById("addRewardBtn").onclick = () => {
+      const title = document.getElementById("rTitle").value.trim();
+      const cost = Math.max(1, Number(document.getElementById("rCost").value) || 50);
+      if (!title) {
+        showToast("Digite o nome da recompensa.");
+        return;
+      }
+      state.rewards.push({ id: Date.now(), title, cost });
+      document.getElementById("rTitle").value = "";
+      saveState();
+      render();
+      showToast("Recompensa adicionada!");
+    };
+
+    document.getElementById("resetDayBtn").onclick = () => {
+      state.quests.forEach(q => { q.done = false; });
+      saveState();
+      render();
+      showToast("Missões liberadas de novo!");
+    };
+
+    document.getElementById("resetAllBtn").onclick = () => {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      render();
+      showToast("Progresso zerado.");
+    };
+
+    render();
+  </script>
+</body>
+</html>
